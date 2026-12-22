@@ -22,6 +22,7 @@ abstract class TransferStrategy implements Strategy {
     abstract void move(Connection c, long from, long to, BigDecimal amount)
             throws SQLException, InterruptedException;
 
+    boolean retryable(String state) { return "40P01".equals(state); }
     int maxAttempts() { return 1; }
     Status conflictStatus() { return Status.ERROR; }
 
@@ -36,6 +37,7 @@ abstract class TransferStrategy implements Strategy {
         int extra = cfg.transactionMode() == TransactionMode.COMPLEX ? random.nextInt(5, 11) : 0;
         String state = null;
         int attempt = 0;
+        int conflicts55p03 = 0;
         Status status;
         c.setAutoCommit(false);
         try {
@@ -50,10 +52,11 @@ abstract class TransferStrategy implements Strategy {
                     break;
                 } catch (SQLException e) {
                     state = e.getSQLState();
+                    if ("55P03".equals(state)) conflicts55p03++;
                     boolean deadlock = "40P01".equals(state);
                     if (deadlock) events.add(System.nanoTime());
                     rollback(c, e);
-                    if (deadlock && attempt < maxAttempts()) {
+                    if (retryable(state) && attempt < maxAttempts()) {
                         Thread.sleep(5L << (attempt - 1));
                         continue;
                     }
@@ -70,7 +73,7 @@ abstract class TransferStrategy implements Strategy {
         } finally {
             if (!c.isClosed()) c.setAutoCommit(true);
         }
-        return new Result(status, attempt, state, System.nanoTime() - start, events);
+        return new Result(status, attempt, state, System.nanoTime() - start, events, conflicts55p03);
     }
 
     /** Если откат невозможен, соединение нельзя отдавать следующей операции. */

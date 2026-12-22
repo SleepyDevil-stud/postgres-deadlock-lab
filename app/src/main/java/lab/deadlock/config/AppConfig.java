@@ -10,7 +10,7 @@ public record AppConfig(int threadCount, int durationSec, int warmupSec, AccessO
                         boolean matrix, int repetitions, Database database) {
     public enum AccessOrder { SAME, CROSSED }
     public enum TransactionMode { SIMPLE, COMPLEX }
-    public enum Kind { PASSIVE, ORDERED, NOWAIT, ADVISORY }
+    public enum Kind { PASSIVE, ORDERED, NOWAIT, ADVISORY, NOWAIT_RETRY }
 
     /** Параметры подключения. Пароль никогда не входит в текстовое представление. */
     public record Database(String host, int port, String name, String user, String password) {

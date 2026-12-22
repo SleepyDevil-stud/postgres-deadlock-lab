@@ -6,14 +6,14 @@ import java.util.*;
 
 /** Метрики одной фазы. Накопление выполняется вне транзакции. */
 public final class MetricsCollector {
-    public record Summary(int started, int successful, int attempts, int retries, int deadlocks,
+    public record Summary(int started, int successful, int attempts, int retries, int deadlocks, int conflicts55p03,
                           int failed, int skipped, int insufficient, int errors, int exhausted,
                           double elapsedSec, double tps, Double meanMs, Double p50Ms, Double p95Ms, Double p99Ms) {}
 
     private final List<Deadlock> deadlocks = new ArrayList<>();
     private long[] latency = new long[1024];
     private long sumNs;
-    private int started, completed, successful, attempts, skipped, insufficient, errors, exhausted;
+    private int conflicts55p03, started, completed, successful, attempts, skipped, insufficient, errors, exhausted;
 
     public synchronized void begin() { started++; }
 
@@ -24,6 +24,7 @@ public final class MetricsCollector {
         latency[completed++] = result.elapsedNs();
         sumNs += result.elapsedNs();
         attempts += result.attempts();
+        conflicts55p03 += result.conflicts55p03();
         for (long time : result.deadlocksNs()) deadlocks.add(new Deadlock(pid, time));
         switch (result.status()) {
             case SUCCESS -> successful++;
@@ -47,7 +48,7 @@ public final class MetricsCollector {
         long[] sorted = Arrays.copyOf(latency, completed);
         Arrays.sort(sorted);
         double seconds = elapsedNs / 1e9;
-        return new Summary(started, successful, attempts, attempts - started, deadlocks.size(),
+        return new Summary(started, successful, attempts, attempts - started, deadlocks.size(), conflicts55p03,
                 insufficient + errors + exhausted, skipped, insufficient, errors, exhausted,
                 seconds, successful / seconds, completed == 0 ? null : sumNs / 1e6 / completed,
                 percentile(sorted, .50), percentile(sorted, .95), percentile(sorted, .99));

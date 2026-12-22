@@ -37,6 +37,7 @@ public final class CsvExport {
         row.put("attempts", m.attempts());
         row.put("retries", m.retries());
         row.put("deadlocks_40p01", m.deadlocks());
+        row.put("conflicts_55p03", m.conflicts55p03());
         row.put("failed", m.failed());
         row.put("deadlock_failed", m.exhausted());
         row.put("skipped", m.skipped());

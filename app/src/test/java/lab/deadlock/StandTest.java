@@ -32,8 +32,8 @@ class StandTest {
     @Test void matrixIsCompleteAndRepeatable() {
         var c = AppConfig.parse(Map.of("MATRIX", "true", "REPETITIONS", "3"));
         var plan = ExperimentRunner.plan(c, 1);
-        assertEquals(48, plan.size());
-        assertEquals(48, new HashSet<>(plan).size());
+        assertEquals(60, plan.size());
+        assertEquals(60, new HashSet<>(plan).size());
         assertEquals(plan, ExperimentRunner.plan(c, 1));
         assertTrue(ExperimentRunner.plan(c, 2).stream().allMatch(item -> item.randomSeed() == 43));
     }
@@ -105,7 +105,7 @@ class StandTest {
                 default -> Status.SUCCESS;
             };
             m.finish(10, new Result(status, i == 5 ? 2 : 1, null, i * 1_000_000L,
-                    i == 4 || i == 5 ? List.of(123L) : List.of()));
+                    i == 4 || i == 5 ? List.of(123L) : List.of(), i == 1 ? 1 : 0));
         }
         var s = m.summary(2_000_000_000L);
         assertEquals(100, s.started());
@@ -114,6 +114,7 @@ class StandTest {
         assertEquals(1, s.retries());
         assertEquals(2, s.deadlocks());
         assertEquals(1, s.skipped());
+        assertEquals(1, s.conflicts55p03());
         assertEquals(3, s.failed());
         assertEquals(48, s.tps());
         assertEquals(50.5, s.meanMs());

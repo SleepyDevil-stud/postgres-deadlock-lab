@@ -64,9 +64,9 @@ public final class ExperimentRunner {
         var m = phase.metrics();
         Db.verify(control, m.successful(), c.transactionMode());
         var file = csv.save(c, repeat, id, start, phase);
-        LOG.info("Начато {}, успешно {}, пропусков {}, отказов {}, 40P01 {}, повторных попыток {}, "
+        LOG.info("Начато {}, успешно {}, пропусков {}, отказов {}, 40P01 {}, 55P03 {}, повторных попыток {}, "
                         + "циклов {}, TPS {}, p95 (мс) {}. Целостность проверена. Файл {}",
-                m.started(), m.successful(), m.skipped(), m.failed(), m.deadlocks(), m.retries(),
+                m.started(), m.successful(), m.skipped(), m.failed(), m.deadlocks(), m.conflicts55p03(), m.retries(),
                 phase.monitor().cycles(), String.format(Locale.ROOT, "%.2f", m.tps()), m.p95Ms(), file);
     }
 }

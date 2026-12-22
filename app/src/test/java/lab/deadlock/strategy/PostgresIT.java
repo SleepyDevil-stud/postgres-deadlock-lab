@@ -157,12 +157,29 @@ class PostgresIT {
             s.execute("SELECT 1 FROM accounts WHERE account_id=2 FOR UPDATE");
             var result = Strategy.create(config("NOWAIT"), 0).execute(other, 1, 2, BigDecimal.ONE);
             assertEquals("55P03", result.sqlState());
+            assertEquals(1, result.conflicts55p03());
             assertEquals(Status.SKIPPED, result.status());
             assertEquals(1, result.attempts());
             assertTrue(other.getAutoCommit());
             s.execute("SELECT 1 FROM accounts WHERE account_id=1 FOR UPDATE NOWAIT");
             owner.rollback();
             Db.verify(other, 0, TransactionMode.SIMPLE);
+        }
+    }
+
+    @Test void nowaitRetryExhaustsAndReleasesBothRows() throws Exception {
+        try (var owner = db.open(); var c = db.open(); var s = owner.createStatement()) {
+            owner.setAutoCommit(false);
+            s.execute("SELECT 1 FROM accounts WHERE account_id=2 FOR UPDATE");
+            var r = Strategy.create(config("NOWAIT_RETRY"), 0).execute(c, 1, 2, BigDecimal.ONE);
+            assertEquals(Status.SKIPPED, r.status());
+            assertEquals(5, r.conflicts55p03());
+            assertEquals(4, r.retries());
+            assertTrue(r.deadlocksNs().isEmpty());
+            assertTrue(c.getAutoCommit());
+            s.execute("SELECT 1 FROM accounts WHERE account_id=1 FOR UPDATE NOWAIT");
+            owner.rollback();
+            Db.verify(c, 0, TransactionMode.SIMPLE);
         }
     }
 
