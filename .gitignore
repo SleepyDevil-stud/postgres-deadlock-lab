@@ -1,0 +1,37 @@
+# Локальные настройки
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+
+# Сборка и окружения
+target/
+*.class
+*.log
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Материалы курсовой и локальный запуск
+/docs/
+/RUN_180.cmd
+/run_180.cmd
+/analysis/readme.txt
+
+# Исходные данные и результаты
+/results/
+*.csv
+*.zip
+/analysis/report*/
+/analysis/data/*
+!/analysis/data/.gitkeep

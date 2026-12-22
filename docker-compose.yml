@@ -1,0 +1,78 @@
+name: postgresql-deadlock-stand
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ${DB_NAME:-deadlock}
+  DB_USER: ${DB_USER:-lab}
+  DB_PASSWORD: ${DB_PASSWORD:-lab_demo_only}
+
+services:
+  postgres:
+    image: postgres:16
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_DB: ${DB_NAME:-deadlock}
+      POSTGRES_USER: ${DB_USER:-lab}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-lab_demo_only}
+    command:
+      - postgres
+      - -c
+      - log_lock_waits=on
+      - -c
+      - deadlock_timeout=200ms
+      - -c
+      - "log_line_prefix=%m [%p] "
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+  app:
+    build: ./app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *db-env
+      THREAD_COUNT: ${THREAD_COUNT:-8}
+      DURATION_SEC: ${DURATION_SEC:-30}
+      WARMUP_SEC: ${WARMUP_SEC:-5}
+      ACCESS_ORDER: ${ACCESS_ORDER:-CROSSED}
+      TRANSACTION_MODE: ${TRANSACTION_MODE:-SIMPLE}
+      STRATEGY: ${STRATEGY:-PASSIVE}
+      OUTPUT_PATH: /work/results
+      MONITOR_INTERVAL_MS: ${MONITOR_INTERVAL_MS:-50}
+      RANDOM_SEED: ${RANDOM_SEED:-42}
+      ACCOUNT_DELAY_MS: ${ACCOUNT_DELAY_MS:-2}
+      MATRIX: ${MATRIX:-false}
+      REPETITIONS: ${REPETITIONS:-1}
+    volumes:
+      - ./results:/work/results
+    stop_grace_period: 60s
+  tests:
+    profiles: ["test"]
+    build:
+      context: ./app
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *db-env
+    volumes:
+      - ./db:/work/db:ro
+    command: ["mvn", "-B", "-ntp", "clean", "verify", "-Pit"]
+
+volumes:
+  pgdata:
